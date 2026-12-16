@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bazy danych — Wizualizacja: Encja, Atrybut, Krotka, Dziedzina, ERD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --surface: #ffffff;
+      --surface-muted: #f0ede6;
+      --ink: #18181b;
+      --ink-soft: #52525b;
+      --border: #e2dfd7;
+      --border-strong: #cfc9bd;
+
+      --entity: #2563eb;
+      --entity-bg: #eff6ff;
+      --entity-border: #93c5fd;
+
+      --attr: #059669;
+      --attr-bg: #ecfdf5;
+      --attr-border: #6ee7b7;
+
+      --tuple: #d97706;
+      --tuple-bg: #fffbeb;
+      --tuple-border: #fcd34d;
+
+      --domain: #dc2626;
+      --domain-bg: #fef2f2;
+      --domain-border: #fca5a5;
+
+      --rel: #4f46e5;
+      --rel-bg: #eef2ff;
+      --rel-border: #a5b4fc;
+
+      --radius: 14px;
+      --shadow: 0 2px 12px rgba(24, 24, 27, 0.05);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    code, .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(246, 244, 239, 0.9);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-weight: 800;
+      font-size: 0.98rem;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      color: var(--ink);
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: var(--entity);
+      display: inline-block;
+    }
+
+    .nav-links { display: flex; gap: 6px; flex-wrap: wrap; }
+    .nav-links a {
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+      padding: 6px 11px;
+      border-radius: 999px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-links a:hover { background: var(--surface); color: var(--ink); }
+
+    .container { max-width: 1080px; margin: 0 auto; padding: 36px 20px 80px; }
+    .hero { margin-bottom: 40px; }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--entity);
+      background: var(--entity-bg);
+      border: 1px solid var(--entity-border);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: clamp(1.9rem, 4vw, 2.85rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.12;
+      margin-bottom: 14px;
+      max-width: 780px;
+    }
+
+    .hero-sub { font-size: 1.05rem; color: var(--ink-soft); max-width: 680px; }
+
+    .legend-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s, box-shadow 0.15s, background 0.15s;
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+    }
+    .pill:hover { transform: translateY(-1px); }
+    .pill .swatch { width: 10px; height: 10px; border-radius: 50%; }
+    .pill[data-kind="all"] { border-color: var(--border-strong); }
+    .pill[data-kind="entity"] { border-color: var(--entity-border); color: var(--entity); background: var(--entity-bg); }
+    .pill[data-kind="attr"] { border-color: var(--attr-border); color: var(--attr); background: var(--attr-bg); }
+    .pill[data-kind="tuple"] { border-color: var(--tuple-border); color: var(--tuple); background: var(--tuple-bg); }
+    .pill[data-kind="domain"] { border-color: var(--domain-border); color: var(--domain); background: var(--domain-bg); }
+    .pill.active { box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.14); transform: translateY(-1px); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      margin-bottom: 28px;
+      box-shadow: var(--shadow);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .section-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+    }
+    .tag-entity { background: var(--entity-bg); color: var(--entity); }
+    .tag-attr { background: var(--attr-bg); color: var(--attr); }
+    .tag-tuple { background: var(--tuple-bg); color: var(--tuple); }
+    .tag-domain { background: var(--domain-bg); color: var(--domain); }
+    .tag-rel { background: var(--rel-bg); color: var(--rel); }
+
+    h2 { font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; }
+    .section-desc { color: var(--ink-soft); font-size: 0.96rem; margin-top: 6px; max-width: 720px; }
+
+    .xray-explain {
+      background: var(--surface-muted);
+      border-left: 4px solid var(--ink);
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      font-size: 0.95rem;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .xray-explain.mode-entity { border-left-color: var(--entity); background: var(--entity-bg); }
+    .xray-explain.mode-attr { border-left-color: var(--attr); background: var(--attr-bg); }
+    .xray-explain.mode-tuple { border-left-color: var(--tuple); background: var(--tuple-bg); }
+    .xray-explain.mode-domain { border-left-color: var(--domain); background: var(--domain-bg); }
+
+    .table-frame {
+      border: 2px solid var(--border-strong);
+      border-radius: 12px;
+      overflow: hidden;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      background: var(--surface);
+    }
+    .table-frame.hl-entity { border-color: var(--entity); box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14); }
+
+    .table-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      background: var(--surface-muted);
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 0.9rem;
+      gap: 10px;
+      flex-wrap: wrap;
+      transition: background 0.2s, color 0.2s;
+    }
+    .table-frame.hl-entity .table-banner { background: var(--entity); color: #fff; }
+
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td {
+      text-align: left;
+      padding: 12px 15px;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.2s, box-shadow 0.2s, color 0.2s;
+    }
+    th { background: #faf9f6; font-weight: 700; vertical-align: top; }
+    .col-type {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--surface-muted);
+      color: var(--ink-soft);
+    }
+    .domain-hint { display: block; margin-top: 4px; font-size: 0.74rem; color: var(--ink-soft); font-weight: 500; }
+    tr:last-child td { border-bottom: none; }
+
+    .table-frame.hl-attr th { background: var(--attr-bg); color: var(--attr); box-shadow: inset 0 -2px 0 var(--attr); }
+    .table-frame.hl-attr .col-type { background: #d1fae5; color: #065f46; }
+    .table-frame.hl-tuple tbody tr { background: var(--tuple-bg); box-shadow: inset 4px 0 0 var(--tuple); }
+    .table-frame.hl-domain .domain-hint {
+      background: var(--domain-bg);
+      color: var(--domain);
+      border: 1px solid var(--domain-border);
+      padding: 3px 7px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+
+    .row-badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      color: var(--ink-soft);
+    }
+    .table-frame.hl-tuple .row-badge { background: var(--tuple); color: #fff; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 15px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    .btn:hover { background: var(--surface-muted); border-color: var(--ink); }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .btn-primary:hover { background: #27272a; border-color: #27272a; }
+    .btn-small { padding: 5px 10px; font-size: 0.8rem; border-radius: 7px; }
+
+    .entity-grid { display: grid; grid-template-columns: 280px 1fr; gap: 20px; align-items: stretch; }
+    .blueprint-box {
+      background: var(--entity-bg);
+      border: 2px dashed var(--entity);
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .blueprint-title { font-size: 1.15rem; font-weight: 800; color: var(--entity); }
+    .blueprint-fields { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+    .blueprint-fields li {
+      background: #fff;
+      border: 1px solid var(--entity-border);
+      padding: 6px 10px;
+      border-radius: 7px;
+      font-size: 0.84rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .instances-wrap { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 12px; align-content: start; }
+    .instance-card {
+      background: var(--surface-muted);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 11px;
+      padding: 14px;
+      animation: popIn 0.2s ease-out;
+    }
+    @keyframes popIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .instance-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--entity); margin-bottom: 8px; }
+    .instance-kv { font-size: 0.84rem; margin-bottom: 3px; }
+    .instance-kv span { color: var(--ink-soft); }
+
+    .order-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--attr-bg);
+      border: 1px solid var(--attr-border);
+      color: #065f46;
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .counters-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .counter-box {
+      border-radius: 12px;
+      padding: 16px 20px;
+      border: 1.5px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .counter-box.tuple-counter { background: var(--tuple-bg); border-color: var(--tuple-border); }
+    .counter-box.sum-counter { background: var(--surface-muted); border-color: var(--border-strong); }
+    .counter-num { font-size: 2.2rem; font-weight: 800; line-height: 1; font-family: 'JetBrains Mono', monospace; }
+    .tuple-counter .counter-num { color: var(--tuple); }
+
+    .qty-control { display: inline-flex; align-items: center; gap: 8px; }
+    .qty-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+    }
+    .qty-btn:hover { background: var(--surface-muted); }
+
+    .domain-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .domain-card { background: var(--surface-muted); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .domain-rule { font-size: 0.84rem; color: var(--ink-soft); margin: 4px 0 12px; }
+    .input-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .input-row input {
+      flex: 1;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-strong);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      background: #fff;
+      color: var(--ink);
+      outline: none;
+    }
+    .input-row input:focus { border-color: var(--ink); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .chip {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      cursor: pointer;
+      color: var(--ink);
+    }
+    .chip:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .verdict { padding: 10px 12px; border-radius: 8px; font-size: 0.86rem; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+    .verdict.ok { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .verdict.bad { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+
+    .erd-controls { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .erd-stage { background: #faf9f6; border: 1.5px solid var(--border); border-radius: 12px; padding: 16px; overflow-x: auto; }
+    .erd-svg { width: 100%; min-width: 720px; height: auto; display: block; }
+    .erd-node { cursor: pointer; transition: opacity 0.2s, filter 0.2s; }
+    .erd-svg.dim-others .erd-node { opacity: 0.25; }
+    .erd-svg.dim-others .erd-node.hl { opacity: 1; filter: drop-shadow(0 4px 10px rgba(24, 24, 27, 0.18)); }
+    .erd-info { margin-top: 14px; padding: 14px 16px; border-radius: 10px; background: var(--surface-muted); border: 1px solid var(--border); font-size: 0.92rem; }
+
+    .quiz-item { border: 1px solid var(--border); border-radius: 11px; padding: 16px; margin-bottom: 12px; background: #faf9f6; }
+    .quiz-q { font-weight: 700; font-size: 0.95rem; margin-bottom: 10px; }
+    .quiz-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+    .quiz-opt {
+      padding: 7px 13px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-strong);
+      background: #fff;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .quiz-opt:hover:not(:disabled) { border-color: var(--ink); }
+    .quiz-opt.correct { background: #dcfce7; border-color: #16a34a; color: #166534; }
+    .quiz-opt.wrong { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+    .quiz-fb { margin-top: 9px; font-size: 0.85rem; color: var(--ink-soft); display: none; }
+    .quiz-fb.show { display: block; }
+    .quiz-score {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-weight: 700;
+    }
+
+    footer { text-align: center; color: var(--ink-soft); font-size: 0.84rem; margin-top: 32px; }
+
+    @media (max-width: 780px) {
+      .entity-grid, .counters-row, .domain-grid { grid-template-columns: 1fr; }
+      .card { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#start">
+        <span class="brand-dot"></span>
+        Bazy Danych — Ściąga Wizualna
+      </a>
+      <div class="nav-links">
+        <a href="#rentgen">Rentgen tabeli</a>
+        <a href="#encja">Encja</a>
+        <a href="#atrybut">Atrybut</a>
+        <a href="#krotka">Krotka</a>
+        <a href="#dziedzina">Dziedzina</a>
+        <a href="#erd">Diagram ERD</a>
+        <a href="#quiz">Quiz</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container" id="start">
+    <header class="hero">
+      <div class="eyebrow">Model relacyjny &bull; Podstawy baz danych</div>
+      <h1>Encja, Atrybut, Krotka, Dziedzina i ERD — zobacz, jak to działa</h1>
+      <p class="hero-sub">
+        Zamiast wkuwać definicje na pamięć, klikaj elementy na jednej tabeli, przestawiaj kolumny,
+        testuj dziedziny i klikaj figury na diagramie ERD. Wszystko w jednym miejscu.
+      </p>
+    </header>
+
+    <section class="card" id="rentgen">
+      <div class="section-head">
+        <div>
+          <span class="section-tag tag-entity">Przegląd całości</span>
+          <h2>Rentgen jednej tabeli — kliknij pojęcie, żeby je podświetlić</h2>
+          <p class="section-desc">
+            Wszystkie 4 pojęcia z notatki opisują <strong>tę samą tabelę</strong>, tylko patrzą na jej inne części.
+          </p>
+        </div>
+      </div>
+
+      <div class="legend-bar" style="margin-top: 0; margin-bottom: 18px;">
+        <button class="pill active" data-kind="all" onclick="setXray('all')">
+          <span class="swatch" style="background:#18181b"></span> Widok normalny
+        </button>
+        <button class="pill" data-kind="entity" onclick="setXray('entity')">
+          <span class="swatch" style="background:var(--entity)"></span> Encja
+        </button>
+        <button class="pill" data-kind="attr" onclick="setXray('attr')">
+          <span class="swatch" style="background:var(--attr)"></span> Atrybuty (kolumny)
+        </button>
+        <button class="pill" data-kind="tuple" onclick="setXray('tuple')">
+          <span class="swatch" style="background:var(--tuple)"></span> Krotki (wiersze)
+        </button>
+        <button class="pill" data-kind="domain" onclick="setXray('domain')">
+          <span class="swatch" style="background:var(--domain)"></span> Dziedziny (dozwolone wartości)
+        </button>
+      </div>
+
+      <div id="xray-explain" class="xray-explain">
+        <strong>Kliknij dowolny przycisk wyżej</strong>, żeby podświetlić na tabeli <code>KSIĄŻKA</code>, czym dokładnie jest encja, atrybut, krotka i dziedzina.
+      </div>
+
+      <div id="xray-frame" class="table-frame">
+        <div class="table-banner">
+          <span>Tabela / Encja: <span class="mono">KSIĄŻKA</span></span>
+          <span class="mono" style="font-size:0.8rem; opacity:0.85;">2 krotki (instancje) &bull; 4 atrybuty</span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>
+                  ID_ksiazki
+                  <div><span class="col-type mono">int(11)</span></div>
+                  <span class="domain-hint">Dziedzina: liczby całkowite (np. 1, 2, 3...)</span>
+                </th>
+                <th>
+                  Tytul
+                  <div><span class="col-type mono">varchar(100)</span></div>
+                  <span class="domain-hint">Dziedzina: tekst do 100 znaków</span>
+                </th>
+                <th>
+                  Autor
+                  <div><span class="col-type mono">varchar(60)</span></div>
+                  <span class="domain-hint">Dziedzina: tekst do 60 znaków</span>
+                </th>
+                <th>
+                  Liczba_ksiazek
+                  <div><span class="col-type mono">int (1..49)</span></div>
+                  <span class="domain-hint">Dziedzina: liczby całkowite od 1 do 49</span>
+                </th>
+                <th>Wiersz</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">1</td>
+                <td>Wiedźmin: Ostatnie życzenie</td>
+                <td>Andrzej Sapkowski</td>
+                <td class="mono"><strong>5</strong></td>
+                <td><span class="row-badge">Krotka #1 (instancja)</span></td>
+              </tr>
+              <tr>
+                <td class="mono">2</td>
+                <td>Pan Tadeusz</td>
+                <td>Adam Mickiewicz</td>
+                <td class="mono"><strong>8</strong></td>
+                <td><span class="row-badge">Krotka #2 (instancja)</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="encja">
+      <div class="section-head">
+        <div>
+          <span class="section-tag tag-entity">1. Encja i Instancja</span>
+          <h2>Encja to szablon (klasa), a instancja to konkretny egzemplarz</h2>
+          <p class="section-desc">
+            <strong>Encja</strong> (np. <code>OSOBA</code>, <code>KSIĄŻKA</code>) opisuje całą grupę obiektów, o których trzymamy dane.
+            Kiedy wpiszesz dane jednej konkretnej osoby albo jednej książki — tworzysz jej <strong>instancję</strong>.
+          </p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-small" id="sw-osoba" onclick="switchEntity('OSOBA')">Encja: OSOBA</button>
+          <button class="btn btn-small" id="sw-ksiazka" onclick="switchEntity('KSIAZKA')">Encja: KSIĄŻKA</button>
+        </div>
+      </div>
+
+      <div class="entity-grid">
+        <div class="blueprint-box">
+          <div>
+            <div style="font-size:0.74rem; font-weight:800; text-transform:uppercase; color:var(--entity); letter-spacing:0.06em;">Szablon = Encja</div>
+            <div class="blueprint-title mono" id="bp-name">OSOBA</div>
+            <p style="font-size:0.84rem; color:var(--ink-soft); margin:6px 0 12px;">
+              Definiuje, jakie dane przechowujemy o każdym obiekcie tego typu:
+            </p>
+            <ul class="blueprint-fields" id="bp-fields"></ul>
+          </div>
+          <button class="btn btn-primary" onclick="addInstance()">+ Utwórz nową instancję</button>
+        </div>
+
+        <div>
+          <div style="font-size:0.82rem; font-weight:700; color:var(--ink-soft); margin-bottom:10px;">
+            Konkretne przypadki = <strong style="color:var(--ink);">Instancje encji</strong> (<span id="inst-count">2</span>):
+          </div>
+          <div class="instances-wrap" id="instances-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="atrybut">
+      <div class="section-head">
+        <div>
+          <span class="section-tag tag-attr">2. Atrybut</span>
+          <h2>Atrybut to cecha (kolumna) z nazwą i typem — kolejność nie ma znaczenia</h2>
+          <p class="section-desc">
+            Każdy atrybut opisuje jedną właściwość encji (ma swoją <strong>nazwę</strong> i <strong>typ</strong>).
+            W relacji kolejność kolumn nie zmienia sensu danych — sprawdź to, mieszając kolumny poniżej.
+          </p>
+        </div>
+        <button class="btn btn-primary" onclick="shuffleColumns()">🔀 Przemieszaj kolejność kolumn</button>
+      </div>
+
+      <div class="order-status" id="order-status">
+        <span>Aktualna kolejność atrybutów: <span class="mono" id="col-order-label">ID_osoby, Imię, Nazwisko, Wiek</span></span>
+        <span>✅ Ta sama relacja (zbiór atrybutów bez zmian)</span>
+      </div>
+
+      <div class="table-frame">
+        <div class="table-scroll">
+          <table id="shuffle-table"></table>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="krotka">
+      <div class="section-head">
+        <div>
+          <span class="section-tag tag-tuple">3. Krotka (Tuple)</span>
+          <h2>Pułapka egzaminacyjna: krotka to wiersz, NIE suma sztuk!</h2>
+          <p class="section-desc">
+            Krotka to pojedynczy wiersz (rekord) w tabeli. Pozmieniaj liczby w kolumnie <code>Liczba_ksiazek</code>
+            i patrz na oba liczniki: suma egzemplarzy rośnie, ale <strong>liczba krotek zmienia się dopiero po dodaniu wiersza</strong>.
+          </p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="addTupleRow()">+ Dodaj wiersz (nową krotkę)</button>
+          <button class="btn" onclick="resetTuples()">↺ Reset</button>
+        </div>
+      </div>
+
+      <div class="counters-row">
+        <div class="counter-box tuple-counter">
+          <div>
+            <div style="font-size:0.8rem; font-weight:800; text-transform:uppercase; color:var(--tuple);">Liczba krotek (wierszy)</div>
+            <div style="font-size:0.84rem; color:var(--ink-soft);">Zmienia się TYLKO gdy dodasz/usuniesz wiersz</div>
+          </div>
+          <div class="counter-num" id="tuple-count">2</div>
+        </div>
+
+        <div class="counter-box sum-counter">
+          <div>
+            <div style="font-size:0.8rem; font-weight:800; text-transform:uppercase; color:var(--ink-soft);">Suma kolumny Liczba_ksiazek</div>
+            <div style="font-size:0.84rem; color:var(--ink-soft);">To tylko suma wartości, NIE liczba krotek!</div>
+          </div>
+          <div class="counter-num" id="copies-sum">13</div>
+        </div>
+      </div>
+
+      <div class="table-frame hl-tuple">
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Krotka</th>
+                <th>ID_ksiazki</th>
+                <th>Tytul</th>
+                <th>Liczba_ksiazek (zmień wartość!)</th>
+              </tr>
+            </thead>
+            <tbody id="tuple-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="dziedzina">
+      <div class="section-head">
+        <div>
+          <span class="section-tag tag-domain">4. Dziedzina (Domain)</span>
+          <h2>Dziedzina to „bramkarz” — zbiór dopuszczalnych wartości dla atrybutu</h2>
+          <p class="section-desc">
+            Jeśli wartość nie pasuje do dziedziny atrybutu, baza danych ją odrzuci. Wpisz własną wartość albo kliknij gotowe przykłady.
+          </p>
+        </div>
+      </div>
+
+      <div class="domain-grid">
+        <div class="domain-card">
+          <div style="font-weight:800; font-size:1rem;">Atrybut: <code style="color:var(--domain);">Liczba_ksiazek</code></div>
+          <div class="domain-rule">Dziedzina: <strong>liczby całkowite od 1 do 49</strong> (<code>1 &le; x &le; 49</code>, bez ułamków i tekstu)</div>
+          <div class="input-row">
+            <input type="text" id="dom1-input" value="25" placeholder="Wpisz wartość..." oninput="checkDomain1()" />
+            <button class="btn btn-small" onclick="checkDomain1()">Sprawdź</button>
+          </div>
+          <div class="chips">
+            <button class="chip" onclick="testDom1('1')">1</button>
+            <button class="chip" onclick="testDom1('25')">25</button>
+            <button class="chip" onclick="testDom1('49')">49</button>
+            <button class="chip" onclick="testDom1('0')">0</button>
+            <button class="chip" onclick="testDom1('50')">50</button>
+            <button class="chip" onclick="testDom1('3.5')">3.5</button>
+            <button class="chip" onclick="testDom1('pięć')">pięć</button>
+          </div>
+          <div id="dom1-verdict" class="verdict ok"></div>
+        </div>
+
+        <div class="domain-card">
+          <div style="font-weight:800; font-size:1rem;">Atrybut: <code style="color:var(--domain);">ID_ksiazki</code></div>
+          <div class="domain-rule">Dziedzina: typ <strong class="mono">int(11)</strong> (liczba całkowita od <code>-2 147 483 648</code> do <code>2 147 483 647</code>)</div>
+          <div class="input-row">
+            <input type="text" id="dom2-input" value="1042" placeholder="Wpisz wartość..." oninput="checkDomain2()" />
+            <button class="btn btn-small" onclick="checkDomain2()">Sprawdź</button>
+          </div>
+          <div class="chips">
+            <button class="chip" onclick="testDom2('1042')">1042</button>
+            <button class="chip" onclick="testDom2('0')">0</button>
+            <button class="chip" onclick="testDom2('-15')">-15</button>
+            <button class="chip" onclick="testDom2('12.7')">12.7</button>
+            <button class="chip" onclick="testDom2('99999999999')">99999999999</button>
+            <button class="chip" onclick="testDom2('ABC')">ABC</button>
+          </div>
+          <div id="dom2-verdict" class="verdict ok"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="erd">
+      <div class="section-head">
+        <div>
+          <span class="section-tag tag-rel">5. Diagram związków encji (ERD)</span>
+          <h2>Trzy kształty, które musisz znać na diagramie ERD</h2>
+          <p class="section-desc">
+            Kliknij dowolny kształt na diagramie albo przyciski poniżej, żeby podświetlić <strong>encje (prostokąty)</strong>,
+            <strong>atrybuty (owale)</strong> i <strong>związek (równoległobok)</strong>.
+          </p>
+        </div>
+      </div>
+
+      <div class="erd-controls">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="pill active" id="erd-btn-all" data-kind="all" onclick="highlightERD('all')">Wszystko</button>
+          <button class="pill" id="erd-btn-entity" data-kind="entity" onclick="highlightERD('entity')">▭ Prostokąt = Encja</button>
+          <button class="pill" id="erd-btn-attr" data-kind="attr" onclick="highlightERD('attr')">⬭ Owal = Atrybut</button>
+          <button class="pill" id="erd-btn-rel" style="border-color:var(--rel-border); color:var(--rel); background:var(--rel-bg);" onclick="highlightERD('rel')">▱ Równoległobok = Związek</button>
+        </div>
+        <button class="btn btn-small" id="shape-toggle" onclick="toggleRelShape()">Kształt związku: Równoległobok (kliknij, by porównać z rombem)</button>
+      </div>
+
+      <div class="erd-stage">
+        <svg id="erd-svg" class="erd-svg" viewBox="0 0 920 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagram ERD: OSOBA wypożycza KSIĄŻKA">
+          <g stroke="#94a3b8" stroke-width="2.2" fill="none">
+            <line x1="165" y1="145" x2="105" y2="62" />
+            <line x1="215" y1="145" x2="255" y2="62" />
+            <line x1="165" y1="205" x2="105" y2="288" />
+            <line x1="215" y1="205" x2="255" y2="288" />
+            <line x1="275" y1="175" x2="410" y2="175" stroke="#4f46e5" stroke-width="2.8" />
+            <line x1="510" y1="175" x2="645" y2="175" stroke="#4f46e5" stroke-width="2.8" />
+            <line x1="705" y1="145" x2="665" y2="62" />
+            <line x1="755" y1="145" x2="815" y2="62" />
+            <line x1="705" y1="205" x2="665" y2="288" />
+            <line x1="755" y1="205" x2="815" y2="288" />
+          </g>
+
+          <text x="330" y="164" text-anchor="middle" font-size="13" font-weight="700" fill="#4f46e5" font-family="JetBrains Mono, monospace">N</text>
+          <text x="590" y="164" text-anchor="middle" font-size="13" font-weight="700" fill="#4f46e5" font-family="JetBrains Mono, monospace">M</text>
+
+          <g class="erd-node" data-type="entity" onclick="highlightERD('entity')">
+            <rect x="110" y="145" width="165" height="60" rx="4" fill="#eff6ff" stroke="#2563eb" stroke-width="3" />
+            <text x="192.5" y="181" text-anchor="middle" font-size="17" font-weight="800" fill="#1d4ed8">OSOBA</text>
+          </g>
+
+          <g class="erd-node" data-type="entity" onclick="highlightERD('entity')">
+            <rect x="645" y="145" width="165" height="60" rx="4" fill="#eff6ff" stroke="#2563eb" stroke-width="3" />
+            <text x="727.5" y="181" text-anchor="middle" font-size="17" font-weight="800" fill="#1d4ed8">KSIĄŻKA</text>
+          </g>
+
+          <g class="erd-node" data-type="rel" onclick="highlightERD('rel')">
+            <polygon id="rel-polygon" points="400,142 548,142 520,208 372,208" fill="#eef2ff" stroke="#4f46e5" stroke-width="3" />
+            <text x="460" y="181" text-anchor="middle" font-size="16" font-weight="800" fill="#3730a3">wypożycza</text>
+          </g>
+
+          <g class="erd-node" data-type="attr" onclick="highlightERD('attr')">
+            <ellipse cx="100" cy="52" rx="64" ry="26" fill="#ecfdf5" stroke="#059669" stroke-width="2.5" />
+            <text x="100" y="57" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065f46" text-decoration="underline">ID_osoby</text>
+          </g>
+          <g class="erd-node" data-type="attr" onclick="highlightERD('attr')">
+            <ellipse cx="260" cy="52" rx="56" ry="26" fill="#ecfdf5" stroke="#059669" stroke-width="2.5" />
+            <text x="260" y="57" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065f46">Imię</text>
+          </g>
+          <g class="erd-node" data-type="attr" onclick="highlightERD('attr')">
+            <ellipse cx="100" cy="298" rx="64" ry="26" fill="#ecfdf5" stroke="#059669" stroke-width="2.5" />
+            <text x="100" y="303" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065f46">Nazwisko</text>
+          </g>
+          <g class="erd-node" data-type="attr" onclick="highlightERD('attr')">
+            <ellipse cx="260" cy="298" rx="56" ry="26" fill="#ecfdf5" stroke="#059669" stroke-width="2.5" />
+            <text x="260" y="303" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065f46">Email</text>
+          </g>
+
+          <g class="erd-node" data-type="attr" onclick="highlightERD('attr')">
+            <ellipse cx="660" cy="52" rx="66" ry="26" fill="#ecfdf5" stroke="#059669" stroke-width="2.5" />
+            <text x="660" y="57" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065f46" text-decoration="underline">ID_ksiazki</text>
+          </g>
+          <g class="erd-node" data-type="attr" onclick="highlightERD('attr')">
+            <ellipse cx="820" cy="52" rx="56" ry="26" fill="#ecfdf5" stroke="#059669" stroke-width="2.5" />
+            <text x="820" y="57" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065f46">Tytuł</text>
+          </g>
+          <g class="erd-node" data-type="attr" onclick="highlightERD('attr')">
+            <ellipse cx="660" cy="298" rx="58" ry="26" fill="#ecfdf5" stroke="#059669" stroke-width="2.5" />
+            <text x="660" y="303" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065f46">Autor</text>
+          </g>
+          <g class="erd-node" data-type="attr" onclick="highlightERD('attr')">
+            <ellipse cx="820" cy="298" rx="76" ry="26" fill="#ecfdf5" stroke="#059669" stroke-width="2.5" />
+            <text x="820" y="303" text-anchor="middle" font-size="13" font-weight="700" fill="#065f46">Liczba_ksiazek</text>
+          </g>
+        </svg>
+      </div>
+
+      <div id="erd-info" class="erd-info">
+        <strong>Jak to czytać:</strong> <code>OSOBA</code> (prostokąt = encja) <strong>wypożycza</strong> (równoległobok = związek) <code>KSIĄŻKĘ</code> (prostokąt = encja). Owale wokół prostokątów to ich <strong>atrybuty</strong> (podkreślone to klucze główne).
+      </div>
+    </section>
+
+    <section class="card" id="quiz">
+      <div class="section-head">
+        <div>
+          <span class="section-tag tag-entity">Sprawdź się (1 minuta)</span>
+          <h2>5 krótkich pytań — kliknij odpowiedź</h2>
+        </div>
+      </div>
+
+      <div id="quiz-container"></div>
+
+      <div class="quiz-score">
+        <span id="quiz-score-text">Wynik: 0 / 5</span>
+        <button class="btn btn-small" onclick="renderQuiz()">↺ Zacznij quiz od nowa</button>
+      </div>
+    </section>
+
+    <footer>
+      Wizualizacja pojęć baz danych: Encja &bull; Atrybut &bull; Krotka &bull; Dziedzina &bull; Diagram ERD
+    </footer>
+  </main>
+
+  <script>
+    const xrayTexts = {
+      all: '<strong>Kliknij dowolny przycisk wyżej</strong>, żeby podświetlić na tabeli <code>KSIĄŻKA</code>, czym dokładnie jest encja, atrybut, krotka i dziedzina.',
+      entity: '<strong>ENCJA (niebieska ramka):</strong> Cały typ obiektu — tutaj <code>KSIĄŻKA</code>. Przechowujemy o niej dane w tabeli. Każdy pojedynczy wpis w środku to konkretna <strong>instancja</strong> tej encji.',
+      attr: '<strong>ATRYBUTY (zielone kolumny):</strong> Cechy opisujące encję — <code>ID_ksiazki</code>, <code>Tytul</code>, <code>Autor</code>, <code>Liczba_ksiazek</code>. Każdy ma swoją nazwę i typ, a ich kolejność w relacji nie ma znaczenia.',
+      tuple: '<strong>KROTKI (pomarańczowe wiersze):</strong> Pojedyncze rekordy w tabeli. Tutaj są <strong>2 wiersze = 2 krotki</strong>, mimo że suma w kolumnie <code>Liczba_ksiazek</code> to 5 + 8 = 13 egzemplarzy.',
+      domain: '<strong>DZIEDZINA (czerwone reguły):</strong> Zbiór wszystkich dopuszczalnych wartości, jakie wolno wpisać do danej kolumny — np. liczby całkowite od 1 do 49 albo typ <code>int(11)</code>.'
+    };
+
+    function setXray(mode) {
+      const frame = document.getElementById('xray-frame');
+      const explain = document.getElementById('xray-explain');
+      frame.classList.remove('hl-entity', 'hl-attr', 'hl-tuple', 'hl-domain');
+      explain.className = 'xray-explain';
+      if (mode !== 'all') {
+        frame.classList.add('hl-' + mode);
+        explain.classList.add('mode-' + mode);
+      }
+      explain.innerHTML = xrayTexts[mode];
+      document.querySelectorAll('#rentgen .pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.kind === mode);
+      });
+    }
+
+    const entitiesData = {
+      OSOBA: {
+        name: 'OSOBA',
+        fields: [['ID_osoby', 'int(11)'], ['Imię', 'varchar(40)'], ['Nazwisko', 'varchar(50)'], ['Wiek', 'int']],
+        pool: [
+          { ID_osoby: 1, Imię: 'Jan', Nazwisko: 'Kowalski', Wiek: 21 },
+          { ID_osoby: 2, Imię: 'Anna', Nazwisko: 'Nowak', Wiek: 19 },
+          { ID_osoby: 3, Imię: 'Marek', Nazwisko: 'Zieliński', Wiek: 24 },
+          { ID_osoby: 4, Imię: 'Kasia', Nazwisko: 'Wiśniewska', Wiek: 20 },
+          { ID_osoby: 5, Imię: 'Tomek', Nazwisko: 'Lewandowski', Wiek: 22 }
+        ]
+      },
+      KSIAZKA: {
+        name: 'KSIĄŻKA',
+        fields: [['ID_ksiazki', 'int(11)'], ['Tytuł', 'varchar(100)'], ['Autor', 'varchar(60)'], ['Liczba_ksiazek', 'int (1..49)']],
+        pool: [
+          { ID_ksiazki: 1, Tytuł: 'Wiedźmin', Autor: 'A. Sapkowski', Liczba_ksiazek: 5 },
+          { ID_ksiazki: 2, Tytuł: 'Pan Tadeusz', Autor: 'A. Mickiewicz', Liczba_ksiazek: 8 },
+          { ID_ksiazki: 3, Tytuł: 'Lalka', Autor: 'B. Prus', Liczba_ksiazek: 4 },
+          { ID_ksiazki: 4, Tytuł: 'Solaris', Autor: 'S. Lem', Liczba_ksiazek: 6 },
+          { ID_ksiazki: 5, Tytuł: 'Dziady', Autor: 'A. Mickiewicz', Liczba_ksiazek: 11 }
+        ]
+      }
+    };
+
+    let currentEntity = 'OSOBA';
+    let shownInstances = 2;
+
+    function renderEntitySection() {
+      const ent = entitiesData[currentEntity];
+      document.getElementById('bp-name').textContent = ent.name;
+      document.getElementById('bp-fields').innerHTML = ent.fields
+        .map(([n, t]) => `<li><strong>${n}</strong><span class="mono" style="color:var(--ink-soft)">${t}</span></li>`).join('');
+      const list = ent.pool.slice(0, shownInstances);
+      document.getElementById('inst-count').textContent = list.length;
+      document.getElementById('instances-wrap').innerHTML = list.map((obj, idx) => {
+        const rows = Object.entries(obj).map(([k, v]) => `<div class="instance-kv"><span>${k}:</span> <strong>${v}</strong></div>`).join('');
+        return `<div class="instance-card"><div class="instance-label">Instancja #${idx + 1}</div>${rows}</div>`;
+      }).join('');
+      document.getElementById('sw-osoba').classList.toggle('btn-primary', currentEntity === 'OSOBA');
+      document.getElementById('sw-ksiazka').classList.toggle('btn-primary', currentEntity === 'KSIAZKA');
+    }
+
+    function switchEntity(key) { currentEntity = key; shownInstances = 2; renderEntitySection(); }
+    function addInstance() {
+      const max = entitiesData[currentEntity].pool.length;
+      shownInstances = shownInstances < max ? shownInstances + 1 : 2;
+      renderEntitySection();
+    }
+
+    let attrCols = [
+      { key: 'id', name: 'ID_osoby', type: 'int(11)' },
+      { key: 'imie', name: 'Imię', type: 'varchar(40)' },
+      { key: 'nazwisko', name: 'Nazwisko', type: 'varchar(50)' },
+      { key: 'wiek', name: 'Wiek', type: 'int' }
+    ];
+    const attrRows = [
+      { id: 1, imie: 'Jan', nazwisko: 'Kowalski', wiek: 21 },
+      { id: 2, imie: 'Anna', nazwisko: 'Nowak', wiek: 19 },
+      { id: 3, imie: 'Piotr', nazwisko: 'Mazur', wiek: 23 }
+    ];
+
+    function renderShuffleTable() {
+      const thead = '<thead><tr>' + attrCols.map(c =>
+        `<th style="background:var(--attr-bg); color:var(--attr);">${c.name}<div><span class="col-type mono" style="background:#d1fae5;color:#065f46">${c.type}</span></div></th>`
+      ).join('') + '</tr></thead>';
+      const tbody = '<tbody>' + attrRows.map(r =>
+        '<tr>' + attrCols.map(c => `<td class="${c.key === 'id' || c.key === 'wiek' ? 'mono' : ''}">${r[c.key]}</td>`).join('') + '</tr>'
+      ).join('') + '</tbody>';
+      document.getElementById('shuffle-table').innerHTML = thead + tbody;
+      document.getElementById('col-order-label').textContent = attrCols.map(c => c.name).join(', ');
+    }
+
+    function shuffleColumns() {
+      const prev = attrCols.map(c => c.key).join(',');
+      let next = [...attrCols];
+      for (let i = 0; i < 6; i++) {
+        next.sort(() => Math.random() - 0.5);
+        if (next.map(c => c.key).join(',') !== prev) break;
+      }
+      attrCols = next;
+      renderShuffleTable();
+    }
+
+    const extraBooks = [
+      { id: 3, title: 'Lalka', qty: 4 },
+      { id: 4, title: 'Solaris', qty: 12 },
+      { id: 5, title: 'Quo Vadis', qty: 7 }
+    ];
+    let tupleData = [];
+
+    function resetTuples() {
+      tupleData = [
+        { id: 1, title: 'Wiedźmin: Ostatnie życzenie', qty: 5 },
+        { id: 2, title: 'Pan Tadeusz', qty: 8 }
+      ];
+      renderTuples();
+    }
+
+    function changeQty(idx, delta) {
+      const val = tupleData[idx].qty + delta;
+      if (val >= 1 && val <= 49) { tupleData[idx].qty = val; renderTuples(); }
+    }
+
+    function addTupleRow() {
+      const nextIdx = tupleData.length - 2;
+      if (nextIdx < extraBooks.length) tupleData.push({ ...extraBooks[nextIdx] });
+      else { const id = tupleData.length + 1; tupleData.push({ id, title: `Nowa książka #${id}`, qty: 3 }); }
+      renderTuples();
+    }
+
+    function renderTuples() {
+      document.getElementById('tuple-tbody').innerHTML = tupleData.map((row, idx) => `
+        <tr>
+          <td><span class="row-badge">Krotka #${idx + 1}</span></td>
+          <td class="mono">${row.id}</td>
+          <td>${row.title}</td>
+          <td>
+            <div class="qty-control">
+              <button class="qty-btn" onclick="changeQty(${idx}, -1)" aria-label="Zmniejsz">−</button>
+              <strong class="mono" style="min-width:28px; text-align:center;">${row.qty}</strong>
+              <button class="qty-btn" onclick="changeQty(${idx}, 1)" aria-label="Zwiększ">+</button>
+              <button class="qty-btn" style="width:auto; padding:0 8px; font-size:0.75rem;" onclick="changeQty(${idx}, 10)">+10</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+      document.getElementById('tuple-count').textContent = tupleData.length;
+      document.getElementById('copies-sum').textContent = tupleData.reduce((acc, r) => acc + r.qty, 0);
+    }
+
+    function testDom1(v) { document.getElementById('dom1-input').value = v; checkDomain1(); }
+    function checkDomain1() {
+      const raw = document.getElementById('dom1-input').value.trim();
+      const box = document.getElementById('dom1-verdict');
+      if (raw === '') { box.className = 'verdict bad'; box.textContent = '❌ Wpisz wartość do sprawdzenia.'; return; }
+      if (!/^-?\d+$/.test(raw)) { box.className = 'verdict bad'; box.textContent = `❌ ODRZUCONA: "${raw}" nie jest liczbą całkowitą.`; return; }
+      const n = Number(raw);
+      if (n >= 1 && n <= 49) { box.className = 'verdict ok'; box.textContent = `✅ DOZWOLONA: ${n} jest liczbą całkowitą z zakresu 1–49.`; }
+      else { box.className = 'verdict bad'; box.textContent = `❌ ODRZUCONA: ${n} wypada poza dziedzinę (dozwolone tylko 1–49).`; }
+    }
+
+    function testDom2(v) { document.getElementById('dom2-input').value = v; checkDomain2(); }
+    function checkDomain2() {
+      const raw = document.getElementById('dom2-input').value.trim();
+      const box = document.getElementById('dom2-verdict');
+      if (raw === '') { box.className = 'verdict bad'; box.textContent = '❌ Wpisz wartość do sprawdzenia.'; return; }
+      if (!/^-?\d+$/.test(raw)) { box.className = 'verdict bad'; box.textContent = `❌ ODRZUCONA: "${raw}" nie pasuje do typu int(11) (musi być liczba całkowita).`; return; }
+      const n = BigInt(raw);
+      if (n >= -2147483648n && n <= 2147483647n) { box.className = 'verdict ok'; box.textContent = `✅ DOZWOLONA: ${raw} mieści się w zakresie int(11).`; }
+      else { box.className = 'verdict bad'; box.textContent = `❌ ODRZUCONA: ${raw} przekracza zakres 32-bitowego int(11).`; }
+    }
+
+    const erdDescriptions = {
+      all: '<strong>Jak to czytać:</strong> <code>OSOBA</code> (prostokąt = encja) <strong>wypożycza</strong> (równoległobok = związek) <code>KSIĄŻKĘ</code> (prostokąt = encja). Owale wokół prostokątów to ich <strong>atrybuty</strong>.',
+      entity: '<strong>PROSTOKĄT = ENCJA:</strong> Tutaj to <code>OSOBA</code> i <code>KSIĄŻKA</code> — główne obiekty, o których przechowujemy dane w bazie.',
+      attr: '<strong>OWAL = ATRYBUT:</strong> Cechy przypięte do encji (np. <code>Imię</code>, <code>Tytuł</code>, <code>Liczba_ksiazek</code>). Podkreślone owale (<code>ID_osoby</code>, <code>ID_ksiazki</code>) oznaczają klucz główny.',
+      rel: '<strong>RÓWNOLEGŁOBOK = ZWIĄZEK (RELACJA):</strong> Łączy encje czasownikiem opisującym powiązanie (<code>OSOBA</code> <em>wypożycza</em> <code>KSIĄŻKĘ</code>). Uwaga: w klasycznej notacji Chena bywa rysowany jako <strong>romb</strong>, który też jest równoległobokiem.'
+    };
+
+    function highlightERD(type) {
+      const svg = document.getElementById('erd-svg');
+      const nodes = svg.querySelectorAll('.erd-node');
+      if (type === 'all') { svg.classList.remove('dim-others'); nodes.forEach(n => n.classList.remove('hl')); }
+      else { svg.classList.add('dim-others'); nodes.forEach(n => n.classList.toggle('hl', n.dataset.type === type)); }
+      document.getElementById('erd-info').innerHTML = erdDescriptions[type];
+      ['all', 'entity', 'attr', 'rel'].forEach(k => document.getElementById('erd-btn-' + k).classList.toggle('active', k === type));
+    }
+
+    let isDiamond = false;
+    function toggleRelShape() {
+      isDiamond = !isDiamond;
+      const poly = document.getElementById('rel-polygon');
+      const btn = document.getElementById('shape-toggle');
+      if (isDiamond) {
+        poly.setAttribute('points', '460,126 550,175 460,224 370,175');
+        btn.textContent = 'Kształt związku: Romb (szczególny równoległobok) — wróć do równoległoboku';
+      } else {
+        poly.setAttribute('points', '400,142 548,142 520,208 372,208');
+        btn.textContent = 'Kształt związku: Równoległobok (kliknij, by porównać z rombem)';
+      }
+    }
+
+    const quizData = [
+      {
+        q: '1. W tabeli KSIĄŻKA są 2 wiersze: pierwszy ma Liczba_ksiazek = 10, drugi Liczba_ksiazek = 15. Ile jest krotek?',
+        opts: ['25 krotek', '2 krotki', '10 krotek'],
+        ans: 1,
+        fb: 'Dokładnie! Krotka to wiersz — 2 wiersze to zawsze 2 krotki, niezależnie od sumy w kolumnie Liczba_ksiazek.'
+      },
+      {
+        q: '2. Jeśli encja to OSOBA, to konkretny wpis „Jan Kowalski, 21 lat” jest jej:',
+        opts: ['Dziedziną', 'Instancją', 'Atrybutem'],
+        ans: 1,
+        fb: 'Tak! Encja to ogólny typ (szablon), a konkretny obiekt/przypadek to jej instancja.'
+      },
+      {
+        q: '3. Czy zamiana kolejności kolumn (atrybutów) w relacji zmienia jej znaczenie?',
+        opts: ['Tak, całkowicie zmienia relację', 'Nie — kolejność atrybutów nie powinna mieć znaczenia'],
+        ans: 1,
+        fb: 'Zgadza się — atrybuty rozpoznajemy po nazwach, więc ich kolejność w relacji nie ma znaczenia.'
+      },
+      {
+        q: '4. Dziedzina atrybutu to liczby całkowite od 1 do 49. Która wartość jest POPRAWNA?',
+        opts: ['0', '49', '50', '12.5'],
+        ans: 1,
+        fb: 'Brawo! 49 jest liczbą całkowitą w zakresie 1–49. 0, 50 i ułamek 12.5 są poza dziedziną.'
+      },
+      {
+        q: '5. Na diagramie ERD według Twojej notatki: jak rysuje się encję, atrybut i związek?',
+        opts: [
+          'Encja = owal, Atrybut = prostokąt, Związek = koło',
+          'Encja = prostokąt, Atrybut = owal, Związek = równoległobok',
+          'Encja = trójkąt, Atrybut = prostokąt, Związek = owal'
+        ],
+        ans: 1,
+        fb: '100% trafienia: prostokąt = encja, owal = atrybut, równoległobok = związek.'
+      }
+    ];
+
+    let quizScore = 0;
+
+    function renderQuiz() {
+      quizScore = 0;
+      document.getElementById('quiz-score-text').textContent = `Wynik: 0 / ${quizData.length}`;
+      document.getElementById('quiz-container').innerHTML = quizData.map((item, qIdx) => `
+        <div class="quiz-item" id="q-${qIdx}">
+          <div class="quiz-q">${item.q}</div>
+          <div class="quiz-opts">
+            ${item.opts.map((opt, oIdx) => `<button class="quiz-opt" onclick="answerQuiz(${qIdx}, ${oIdx}, this)">${opt}</button>`).join('')}
+          </div>
+          <div class="quiz-fb" id="q-fb-${qIdx}"></div>
+        </div>
+      `).join('');
+    }
+
+    function answerQuiz(qIdx, oIdx, btn) {
+      const box = document.getElementById('q-' + qIdx);
+      const item = quizData[qIdx];
+      box.querySelectorAll('.quiz-opt').forEach((b, i) => {
+        b.disabled = true;
+        if (i === item.ans) b.classList.add('correct');
+      });
+      const fb = document.getElementById('q-fb-' + qIdx);
+      if (oIdx === item.ans) { quizScore++; fb.innerHTML = '✅ ' + item.fb; }
+      else { btn.classList.add('wrong'); fb.innerHTML = '❌ Nie tym razem. ' + item.fb; }
+      fb.classList.add('show');
+      document.getElementById('quiz-score-text').textContent = `Wynik: ${quizScore} / ${quizData.length}`;
+    }
+
+    renderEntitySection();
+    renderShuffleTable();
+    resetTuples();
+    checkDomain1();
+    checkDomain2();
+    renderQuiz();
+  </script>
+</body>
+</html>
